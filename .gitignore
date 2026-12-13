@@ -1,0 +1,11 @@
+.venv/
+*.app/
+model/
+samples/
+audio-test
+reading-test
+install.log
+.DS_Store
+weatherSamples/
+weather-test
+dist/
