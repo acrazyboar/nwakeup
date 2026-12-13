@@ -111,17 +111,25 @@ struct Panel: View {
                     ProgressView(value:Double(r.index),total:Double(r.parts.count))
                     Text(r.current ?? "").font(.system(size:32, weight:.semibold))
                         .frame(maxWidth:.infinity,minHeight:100)
-                    Button(a.phase == .listening ? "读完了" : "开始朗读") {
-                        if a.phase == .listening { Task { await a.check() } }
-                        else { a.listen() }
-                    }.buttonStyle(.borderedProminent).disabled(a.phase == .checking)
+                    if a.phase == .warmingUp {
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text("请先别读，等待麦克风就绪").font(.title3.bold())
+                        }
+                    } else {
+                        Button(a.phase == .listening ? "读完了" : "开始朗读") {
+                            if a.phase == .listening { Task { await a.check() } }
+                            else { a.listen() }
+                        }.buttonStyle(.borderedProminent).disabled(a.phase == .checking)
+                    }
                     if a.phase == .listening {
+                        Label("现在请朗读", systemImage:"mic.fill").font(.title2.bold()).foregroundStyle(accent)
                         TimelineView(.periodic(from:.now,by:0.25)) { _ in
                             Text("剩余 \(a.secondsLeft) 秒，超时将重新响铃并重读本段。")
                                 .monospacedDigit().foregroundStyle(accent)
                         }
-                    } else {
-                        Text("每段限时 \(Alarm.seconds) 秒，等待录音时持续响铃。").foregroundStyle(.secondary)
+                    } else if a.phase == .ringing {
+                        Text("点击后请等到「现在请朗读」出现再开口。每段限时 \(Alarm.seconds) 秒，等待录音时持续响铃。").foregroundStyle(.secondary)
                     }
                 }
             }

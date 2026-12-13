@@ -25,6 +25,13 @@ final class Capture {
     private let lock = NSLock()
     private var samples = [Float]()
     private var rate: Int32 = 0
+    // Keep the initial samples as pre-roll, including any speech just before the cue.
+    var bufferedEnough: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return rate > 0 && samples.count >= Int(rate) / 2
+    }
+
     func start() throws {
         let node = engine.inputNode
         let fmt = node.outputFormat(forBus: 0)

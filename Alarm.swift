@@ -2,7 +2,7 @@ import SwiftUI
 import AVFoundation
 
 @MainActor final class Alarm: ObservableObject {
-    enum Phase { case idle, preparing, armed, ringing, listening, checking }
+    enum Phase { case idle, preparing, armed, ringing, warmingUp, listening, checking }
     @Published var phase = Phase.idle
     @Published var time = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date())!
     @Published var extra = UserDefaults.standard.string(forKey:"extraSentences") ?? "" {
@@ -149,14 +149,42 @@ import AVFoundation
 
     func listen() {
         guard phase == .ringing, reading != nil else { return }
+        phase = .warmingUp
+        message = "正在准备麦克风，请稍候…"
+        bell?.stop()
         let input = Capture()
         do { try input.start() }
-        catch { message = "无法录音，请检查输入设备后重试。"; return }
+        catch {
+            message = "无法录音，请检查输入设备后重试。"
+            ring()
+            return
+        }
         capture = input
-        bell?.stop()
+        limit = Task { [weak self] in
+            let deadline = ContinuousClock.now + .seconds(5)
+            do {
+                try await Task.sleep(for: .seconds(2))
+                while !input.bufferedEnough && ContinuousClock.now < deadline {
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+            } catch { return }
+            guard let self, self.phase == .warmingUp, self.capture === input else { return }
+            guard input.bufferedEnough else {
+                _ = input.finish()
+                self.capture = nil
+                self.limit = nil
+                self.message = "麦克风未收到足够音频，请检查输入设备后重试。"
+                self.ring()
+                return
+            }
+            self.beginReading()
+        }
+    }
+
+    private func beginReading() {
         cutoff = .now + .seconds(Self.seconds)
         phase = .listening
-        message = "正在听，读完请点击「读完了」。"
+        message = "请开始朗读，读完请点击「读完了」。"
         limit = Task { [weak self, cutoff] in
             do { try await Task.sleep(until: cutoff, clock: .continuous) }
             catch { return }
