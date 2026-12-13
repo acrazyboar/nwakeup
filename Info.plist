@@ -4,8 +4,8 @@
 <key>CFBundleName</key><string>nwakeup</string>
 <key>CFBundleExecutable</key><string>nwakeup</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleShortVersionString</key><string>0.1.1</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>NSMicrophoneUsageDescription</key><string>朗读时使用麦克风，在本机检查是否读对，不保存录音。</string>
 </dict></plist>
